@@ -19,8 +19,8 @@ def export_triangle(traj, file_name):
     lats, lons = extract_points(traj, traj.result.time.values[0])
     lat1, lon1 = lats[0], lons[0]
     
-    cos = np.cos(np.deg2rad((a_max - a_min)/2))
-    scale = 1/cos if abs(cos) > 0.1 else 10
+    cos = abs(np.cos(np.deg2rad((a_max - a_min)/2)))
+    scale = 1/cos if cos > 0.1 else 10
 
     lon2, lat2, _ = geod.fwd(lon1, lat1, a_max, scale*dist)
     lon3, lat3, _ = geod.fwd(lon1, lat1, a_min, scale*dist)
