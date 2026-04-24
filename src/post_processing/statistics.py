@@ -46,6 +46,7 @@ def export_statistics(traj):
     rads = np.deg2rad(90 - azimuths)
     mean_sin = np.sin(rads).mean()
     mean_cos = np.cos(rads).mean()
+    azimuths = (azimuths +  360) % 360  # normalize from [-180, 180] to [0, 360]
     spread = azimuths.max() - azimuths.min()
     
     angle_stat = {'Mean': 90 - np.rad2deg(np.arctan2(mean_sin, mean_cos)),
