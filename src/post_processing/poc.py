@@ -69,30 +69,34 @@ def _compute_poc(df):
     return 1 - np.exp(-r)
 
 
-def _build_poc_grid(lat_t, lon_t, n_bins = 10):
+def _build_poc_grid(lat_t, lon_t, LON = None, LAT = None):
     
-    #define boarder
-    max_lat, min_lat = lat_t.max(), lat_t.min()
-    max_lon, min_lon = lon_t.max(), lon_t.min()
-    
-    # transform trajectory to geograhical Point() objects
-    # points = []
-    # for lat, lon in zip(lat_t, lon_t):
-    #     points.append(Point((lon, lat)))
-        
     all_points = points(lon_t, lat_t)
     
-    # linearspaces for regular grid cells
-    lat = np.linspace(min_lat - 0.00001, max_lat + 0.00001, n_bins+1)
-    lon = np.linspace(min_lon - 0.00001, max_lon + 0.00001, n_bins+1)
+    if LAT is None or LON is None:
+        #define boarder
+        max_lat, min_lat = lat_t.max(), lat_t.min()
+        max_lon, min_lon = lon_t.max(), lon_t.min()
+        # linearspaces for regular grid cells
+        lat = np.linspace(min_lat - 0.00001, max_lat + 0.00001, 10)
+        lon = np.linspace(min_lon - 0.00001, max_lon + 0.00001, 10)
+        
+        LON, LAT = np.meshgrid(lon, lat)
+    
+    n, m = LON.shape
     
     polygons = []
     dens = []
-    for i in range(n_bins):
-        for j in range(n_bins):
+    for i in range(n - 1):
+        for j in range(m - 1):
             # add polygons to plot (on map used XY projection : (lon, lat))
-            cord_lst =  [(lon[j], lat[i]), (lon[j+1], lat[i]),
-                         (lon[j+1], lat[i+1]), (lon[j], lat[i+1]), (lon[j], lat[i])]
+            cord_lst = [
+                (LON[i][j], LAT[i][j]),
+                (LON[i][j+1], LAT[i][j+1]),
+                (LON[i+1][j+1], LAT[i+1][j+1]),
+                (LON[i+1][j], LAT[i+1][j]),
+                (LON[i][j], LAT[i][j])
+            ]
             poly = Polygon(cord_lst)
             polygons.append(poly)
             # dens.append(sum(poly.contains(points)))
@@ -106,16 +110,22 @@ def _build_poc_grid(lat_t, lon_t, n_bins = 10):
         
     return gdf
 
+def compute_poc_rectangle(lats, lons, colorscale, LON = None, LAT = None):
+    gdf = _build_poc_grid(lats, lons, 10, LON, LAT)
+    
+    poc_gdf = _merge_polygons_by_level(gdf.copy(), colorscale)
+    return poc_gdf
+
 def export_poc_geojson(traj, file_name, plot_time = None):
     lats, lons = extract_points(traj, plot_time)
-    
-    gdf = _build_poc_grid(lats, lons, 10) # maybe add auto merging n_bins number in the future
-    
+        
     with open('DATA/colorscale.json', 'r') as f:
         data = json.load(f)
         
+    colorscale = data.get('POC')
+    
+    gdf_merged = compute_poc_rectangle(lats, lons, colorscale)
+    
     file_name = file_name.replace('.nc', '_poc.geojson')    
-    gdf_merged = _merge_polygons_by_level(gdf.copy(), data.get('POC'))
     gdf_merged.to_file(file_name, driver="GeoJSON")
-
     return
