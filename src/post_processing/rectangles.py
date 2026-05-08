@@ -34,6 +34,12 @@ def export_rectangles(traj, file_name):
     return
 
 def rectangle_meshgrid(poly, nx, ny):
+    """
+        INPUT: Polygon object (rectangle), any projection;
+               number of grid steps x-axis, number opf grid steps y-axis.
+        OUTPUT: Meshgrid points of X and Y in same projection;
+                area of a single cell in given units. 
+    """
     
     coords = np.array(poly.exterior.coords[:-1])  # remove duplicate last point
 
