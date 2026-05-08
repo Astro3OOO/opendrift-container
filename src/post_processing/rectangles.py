@@ -54,5 +54,11 @@ def rectangle_meshgrid(poly, nx, ny):
     # Map to actual coordinates
     X = p0[0] + U * v1[0] + V * v2[0]
     Y = p0[1] + U * v1[1] + V * v2[1]
+    
+    # Jacobian (parallelogram area)
+    jacobian = abs(np.cross(np.append(v1,0), np.append(v2,0))[-1])
 
-    return X, Y
+    # Cell area
+    cell_area = jacobian / ((nx - 1) * (ny - 1))
+
+    return X, Y, cell_area
