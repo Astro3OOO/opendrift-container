@@ -1,20 +1,13 @@
 import geopandas as gpd
-from pyproj import Transformer
 
 from shapely import points, Polygon, MultiPoint
 from shapely.affinity import rotate
 
-from src.post_processing.general_tools import extract_points    
+from src.post_processing.general_tools import extract_points, lonlat_to_meters, meters_to_lonlat  
 from src.post_processing.rectangles import create_rectangle
 import numpy as np
 
 
-# =============== Transformers ============
-# forward: 4326 -> 3857
-fwd = Transformer.from_crs("EPSG:4326", "EPSG:3857", always_xy=True)
-
-# inverse: 3857 -> 4326
-inv = Transformer.from_crs("EPSG:3857", "EPSG:4326", always_xy=True)
 
 def compute_rotated(lons, lats, angle, start):
     """
@@ -25,7 +18,7 @@ def compute_rotated(lons, lats, angle, start):
     """
     
     # transform to meters
-    x, y = fwd.transform(lons, lats)
+    x, y = lonlat_to_meters(lons, lats)
     # rotate perpendicular to north        
     rotated = rotate(MultiPoint(list(zip(x,y))), angle, origin=points(start))
     # extract coords
@@ -35,7 +28,7 @@ def compute_rotated(lons, lats, angle, start):
     # rotate back
     rect_rotated = rotate(rect, -angle, origin=points(start))
     # transform to degrees
-    coords_rect = inv.transform(rect_rotated.exterior.xy[0], rect_rotated.exterior.xy[1])
+    coords_rect = meters_to_lonlat(rect_rotated.exterior.xy[0], rect_rotated.exterior.xy[1])
     return coords_rect
 
 def export_rotated(traj, file_name):
@@ -48,7 +41,7 @@ def export_rotated(traj, file_name):
     rectangles = []
     
     lat0, lon0 = extract_points(traj, traj.result.time.values[0])
-    start = fwd.transform(lon0[0], lat0[0])
+    start = FWD.transform(lon0[0], lat0[0])
     
     for time in traj.result.time.values[1:]:
         lats, lons = extract_points(traj, time)
