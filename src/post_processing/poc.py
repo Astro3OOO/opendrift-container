@@ -1,7 +1,8 @@
-from src.post_processing.general_tools import extract_points
+from src.post_processing.general_tools import extract_points, minimal_rectangle_grid
 import numpy as np
-from shapely import points, Polygon
+from shapely.geometry import Polygon, Point
 import geopandas as gpd
+import pandas as pd
 from shapely.ops import unary_union
 import logging
 import json
@@ -13,17 +14,16 @@ logging.basicConfig(
 )
 
 '''
-    Probability of containtement rectangles
+    Probability of containment rectangles
 '''
 
-def _merge_polygons_by_level(gdf, colorscale = None):
-    
+def _merge_polygons_by_level(gdf, colorscale=None):
     if not colorscale:
         return
-    
+
     levels = colorscale.get("levels")
     colors = colorscale.get("colors")
-    
+
     if not levels or not colors:
         return
 
@@ -31,101 +31,94 @@ def _merge_polygons_by_level(gdf, colorscale = None):
         values = gdf['poc']
         polygons = gdf['geometry']
     except Exception as e:
-        logging.error(f'Error occure: {e}')
+        logging.error(f'Error occurred: {e}')
         return
-    
+
     level_to_color = {i: colors[i] for i in range(len(levels))}
     n_levels = len(levels) - 1
-    
-    level_indices = np.full(values.shape, -1) # prevent NaN error
 
+    level_indices = np.full(values.shape, -1)
     level_indices[values <= levels[0]] = 0
     for i in range(n_levels):
         mask = (values >= levels[i]) & (values < levels[i + 1])
         level_indices[mask] = i + 1
-    
-    polygons_list = []
 
+    polygons_list = []
     for i in set(level_indices.tolist()):
         lvl = polygons[level_indices == i]
         merged = unary_union(lvl)
         polygons_list.append({'geometry': merged, 'level': i})
 
-    gdf_merged = gpd.GeoDataFrame(polygons_list, crs="EPSG:4326")
+    gdf_merged = gpd.GeoDataFrame(polygons_list, crs=gdf.crs)
     gdf_merged['color'] = gdf_merged['level'].map(level_to_color)
-    gdf_merged = gdf_merged[['geometry', 'color']]
-    
-    return gdf_merged
+    return gdf_merged[['geometry', 'color']]
 
-def _compute_poc(df):   
-    # calc area of each cell
-    area = df.to_crs(epsg=3857)['geometry'].area
-    # find relative value to cell size
+
+def _compute_poc(df):
+    area = df.geometry.area
     dc = df['values'] / area
-    # find absolute value to all are size
-    dg = sum(df['values']) / sum(area)
-    # calc the quoient relative/absolute
-    r = dc/dg 
+    dg = np.sum(df['values']) / np.sum(area)
+    r = dc / dg
     return 1 - np.exp(-r)
 
 
-def _build_poc_grid(lat_t, lon_t, LON = None, LAT = None):
-    
-    all_points = points(lon_t, lat_t)
-    
-    if LAT is None or LON is None:
-        #define boarder
-        max_lat, min_lat = lat_t.max(), lat_t.min()
-        max_lon, min_lon = lon_t.max(), lon_t.min()
-        # linearspaces for regular grid cells
-        lat = np.linspace(min_lat - 0.00001, max_lat + 0.00001, 10)
-        lon = np.linspace(min_lon - 0.00001, max_lon + 0.00001, 10)
-        
-        LON, LAT = np.meshgrid(lon, lat)
-    
-    n, m = LON.shape
-    
+def _build_poc_grid(x_t, y_t, X=None, Y=None):
+    all_points = [Point(x, y) for x, y in zip(x_t, y_t)]
+
+    if X is None or Y is None:
+        max_x, min_x = x_t.max(), x_t.min()
+        max_y, min_y = y_t.max(), y_t.min()
+        x = np.linspace(min_x - 1.0, max_x + 1.0, 10)
+        y = np.linspace(min_y - 1.0, max_y + 1.0, 10)
+        X, Y = np.meshgrid(x, y)
+
+    n, m = X.shape
     polygons = []
     dens = []
     for i in range(n - 1):
         for j in range(m - 1):
-            # add polygons to plot (on map used XY projection : (lon, lat))
-            cord_lst = [
-                (LON[i][j], LAT[i][j]),
-                (LON[i][j+1], LAT[i][j+1]),
-                (LON[i+1][j+1], LAT[i+1][j+1]),
-                (LON[i+1][j], LAT[i+1][j]),
-                (LON[i][j], LAT[i][j])
+            coords = [
+                (X[i][j], Y[i][j]),
+                (X[i][j + 1], Y[i][j + 1]),
+                (X[i + 1][j + 1], Y[i + 1][j + 1]),
+                (X[i + 1][j], Y[i + 1][j]),
+                (X[i][j], Y[i][j])
             ]
-            poly = Polygon(cord_lst)
+            poly = Polygon(coords)
             polygons.append(poly)
-            # dens.append(sum(poly.contains(points)))
-            dens.append(sum(poly.contains(all_points)))
+            dens.append(sum(poly.contains(pt) for pt in all_points))
 
-    # store results in dataframe
-    gdf = gpd.GeoDataFrame({'geometry':polygons, 'values':dens}, crs="EPSG:4326")
+    gdf = gpd.GeoDataFrame({'geometry': polygons, 'values': dens}, crs="EPSG:3857")
     gdf['poc'] = _compute_poc(gdf)
-    
-    gdf = gdf[gdf['values'] != 0].reset_index()
-        
-    return gdf
+    return gdf[gdf['values'] != 0].reset_index(drop=True)
 
-def compute_poc_rectangle(lats, lons, colorscale, LON = None, LAT = None):
-    gdf = _build_poc_grid(lats, lons, 10, LON, LAT)
-    
-    poc_gdf = _merge_polygons_by_level(gdf.copy(), colorscale)
-    return poc_gdf
 
-def export_poc_geojson(traj, file_name, plot_time = None):
-    lats, lons = extract_points(traj, plot_time)
-        
+def compute_poc_rectangle(x, y, colorscale, X=None, Y=None):
+    gdf = _build_poc_grid(x, y, X, Y)
+    return _merge_polygons_by_level(gdf.copy(), colorscale)
+
+
+def export_poc_geojson(traj, file_name, plot_time=None):
     with open('DATA/colorscale.json', 'r') as f:
         data = json.load(f)
-        
     colorscale = data.get('POC')
-    
-    gdf_merged = compute_poc_rectangle(lats, lons, colorscale)
-    
-    file_name = file_name.replace('.nc', '_poc.geojson')    
+
+    all_gdf = []
+    for time in traj.result.time.values[1:]:
+        lats, lons = extract_points(traj, time)
+
+        nx = 10
+        ny = 10
+        x, y, _, X, Y, _ = minimal_rectangle_grid(lons, lats, nx, ny)
+
+        gdf = compute_poc_rectangle(x, y, colorscale, X, Y)
+        
+        gdf['time'] = time
+        all_gdf.append(gdf)
+
+    gdf_merged = gpd.GeoDataFrame(pd.concat(all_gdf, ignore_index=True), crs="EPSG:3857")
+    gdf_merged = gdf_merged.to_crs(epsg=4326)
+
+    file_name = file_name.replace('.nc', '_poc.geojson')
     gdf_merged.to_file(file_name, driver="GeoJSON")
     return
