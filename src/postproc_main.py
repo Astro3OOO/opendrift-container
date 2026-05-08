@@ -12,7 +12,7 @@ EXPORT_HANDLERS = {
     'Polygons': ('src.post_processing.polygons', 'export_plume_polygons'),
     'Picture': ('src.post_processing.picture', 'export_traj_picture'),
     'RotRectangles': ('src.post_processing.rotation', 'export_rotated'),
-    'MinRectangles': ('src.post_processing.rotation', 'export_minimal'),
+    'MinRectangles': ('src.post_processing.minimal', 'export_minimal'),
     'ConvexHull': ('src.post_processing.convexhull', 'export_convex_hull'),
     'Triangle':('src.post_processing.triangle', 'export_triangle'),
 }
