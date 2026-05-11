@@ -15,6 +15,7 @@ EXPORT_HANDLERS = {
     'MinRectangles': ('src.post_processing.minimal', 'export_minimal'),
     'ConvexHull': ('src.post_processing.convexhull', 'export_convex_hull'),
     'Triangle':('src.post_processing.triangle', 'export_triangle'),
+    'Levels':('src.post_processing.levels', 'export_levels'),
 }
 
 # global var to store imported modules and do not reimport them
