@@ -16,7 +16,9 @@ MODEL_DICT = {'OceanDrift':OceanDrift,
               'ShipDrift':ShipDrift,
               'OpenOil': OpenOil}
  
-def seed(o, model, lw_obj, start_position, start_t, num, rad, ship, wdf, seed_type, orientation, oil_type, shpfile=None):
+def seed(o, model, lw_obj, start_position,
+         start_t, num, rad, ship, wdf, seed_type,
+         orientation, oil_type, shpfile=None):
     params = dict(
         number = num,
         radius = rad,
@@ -24,13 +26,13 @@ def seed(o, model, lw_obj, start_position, start_t, num, rad, ship, wdf, seed_ty
     )
             
     if model == OceanDrift:
-        params.update(wind_drift_factor = wdf)
+        params.update(wind_drift_factor=wdf)
     elif model == Leeway:
-        params.update(object_type = lw_obj)
+        params.update(object_type=lw_obj)
     elif model == ShipDrift:
         length, beam, height, draft = ship
         o.set_config('seed:orientation', orientation)
-        params.update(length = length, beam = beam, height = height, draft = draft)
+        params.update(length=length, beam=beam, height=height, draft=draft)
     elif model == OpenOil:
         params.update( oil_type=oil_type)
     else:
@@ -77,8 +79,8 @@ def update_start(o):
         return None, None
 
 def run_sim(model, configurations, start_position, start_t, num, rad, 
-           seed_type, ship, wdf, orientation, oil_type, lw_obj, shpfile, time_step,
-           duration = None, reader = [], file_name = None, end_t=None):
+            seed_type, ship, wdf, orientation, oil_type, lw_obj, shpfile, time_step,
+            duration=None, reader=[], file_name=None, end_t=None):
     
     o = model(loglevel = 20)
         
@@ -90,9 +92,21 @@ def run_sim(model, configurations, start_position, start_t, num, rad,
     o.add_reader(reader)        
     logging.info(f'Reader used : {reader}')
     
-    o = seed(o=o, model=model, lw_obj=lw_obj, num = num, rad = rad, start_t = start_t, 
-            start_position=start_position, ship=ship, wdf = wdf, seed_type=seed_type,
-            orientation=orientation, oil_type=oil_type, shpfile=shpfile)
+    o = seed(
+        o=o,
+        model=model,
+        lw_obj=lw_obj,
+        num=num,
+        rad=rad,
+        start_t=start_t, 
+        start_position=start_position,
+        ship=ship,
+        wdf=wdf,
+        seed_type=seed_type,
+        orientation=orientation,
+        oil_type=oil_type,
+        shpfile=shpfile
+    )
     logging.info(f'Seeding {model} {num} particles at {start_t} ')
     
     # duration OR end_time is given
@@ -106,7 +120,12 @@ def run_sim(model, configurations, start_position, start_t, num, rad,
             
     if duration:  
         logging.info('Run started.')      
-        o.run(duration = duration, time_step=time_step, time_step_output=time_step, outfile = file_name) 
+        o.run(
+            duration=duration,
+            time_step=time_step,
+            time_step_output=time_step,
+            outfile=file_name
+        ) 
         logging.info('Run ended.')      
     else:
         logging.error(f'Unable to run simulation with duration: {duration}')
@@ -130,11 +149,29 @@ def _check_requirments(start_position, datasets, model):
     return flag
     
 
-def simulation(lw_obj=1, model='OceanDrift', start_position=None, start_t=None,
-               end_t=None, datasets=None, std_names=None, num=100, prerun = False,
-               rad=0, ship=[62, 8, 10, 5], wdf=0.02, orientation = 'random', forcings = [0,0,0,0],
-               seed_type='elements', time_step = 3600, duration = None,
-               configurations = None, file_name = None, oil_type='GENERIC BUNKER C', shpfile=None):
+def simulation(
+        lw_obj=1, 
+        model='OceanDrift',
+        start_position=None,
+        start_t=None,
+        end_t=None, 
+        datasets=None,
+        std_names=None,
+        num=100, 
+        prerun = False,
+        rad=0,
+        ship=[62, 8, 10, 5],
+        wdf=0.02,
+        orientation='random',
+        forcings=[0,0,0,0],
+        seed_type='elements',
+        time_step=3600,
+        duration=None,
+        configurations=None, 
+        file_name=None, 
+        oil_type='GENERIC BUNKER C', 
+        shpfile=None
+    ):
     
     if not _check_requirments(start_position, datasets, model):
         raise Exception('Required parametrs missing. ') 
@@ -180,14 +217,21 @@ def simulation(lw_obj=1, model='OceanDrift', start_position=None, start_t=None,
     
     if prerun:
         logging.info('Prerun started.')
-        cfgs = _transform_forcings(configurations,
-                                 windir = forcings[0], 
-                                 windspeed = forcings[1],
-                                 currentdir = forcings[2],
-                                 currentspeed = forcings[3])
+        cfgs = _transform_forcings(
+            configurations,
+            windir = forcings[0], 
+            windspeed = forcings[1],
+            currentdir = forcings[2],
+            currentspeed = forcings[3]
+        )
         cfgs.update(configurations)
-        o_pre = run_sim(configurations=cfgs, start_position=start_position,
-                   start_t=start_t, duration=duration, **constant_params)    
+        o_pre = run_sim(
+            configurations=cfgs, 
+            start_position=start_position,
+            start_t=start_t,
+            duration=duration,
+            **constant_params
+        )    
         res = update_start(o_pre)
         if all(r != None for r in res):
             start_position, start_t = res
@@ -197,7 +241,13 @@ def simulation(lw_obj=1, model='OceanDrift', start_position=None, start_t=None,
         if constant_params.get('seed_type') == 'shapefile':
             constant_params['seed_type'] = 'elements'
 
-    o = run_sim(configurations=configurations, start_position=start_position,
-               start_t=start_t, end_t=end_t, reader=reader, file_name=file_name, 
-               **constant_params)  
+    o = run_sim(
+        configurations=configurations,
+        start_position=start_position,
+        start_t=start_t,
+        end_t=end_t,
+        reader=reader,
+        file_name=file_name, 
+        **constant_params
+    )  
     return o, file_name
