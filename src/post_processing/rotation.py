@@ -41,7 +41,7 @@ def export_rotated(traj, file_name):
     rectangles = []
     
     lat0, lon0 = extract_points(traj, traj.result.time.values[0])
-    start = FWD.transform(lon0[0], lat0[0])
+    start = lonlat_to_meters(lon0[0], lat0[0])
     
     for time in traj.result.time.values[1:]:
         lats, lons = extract_points(traj, time)

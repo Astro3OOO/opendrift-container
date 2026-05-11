@@ -27,7 +27,7 @@ def apply_kde(x, y, grid_density, particle_density, cdf, level):
     x_new, y_new = x[mask], y[mask]
     return x_new, y_new
 
-def export_levels(traj, file_name, levels:dict|None):
+def export_levels(traj, file_name, levels:dict|None = None):
     times = []
     rectangles = []
     lvl = []
