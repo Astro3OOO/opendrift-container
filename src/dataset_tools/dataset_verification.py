@@ -1,4 +1,4 @@
-from src.general_tools import prepare_time
+from src.utils import prepare_time
 import logging
 
 logging.basicConfig(
