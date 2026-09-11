@@ -16,6 +16,7 @@ EXPORT_HANDLERS = {
     'ConvexHull': ('src.post_processing.convexhull', 'export_convex_hull'),
     'Triangle':('src.post_processing.triangle', 'export_triangle'),
     'Levels':('src.post_processing.levels', 'export_levels'),
+    'Mean':('src.post_processing.mean', 'export_mean_trajectory'),
 }
 
 # global var to store imported modules and do not reimport them
