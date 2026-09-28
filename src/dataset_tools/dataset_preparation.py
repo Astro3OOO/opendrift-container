@@ -16,8 +16,8 @@ def cut_dataset(dataset, t0, t1):
             dataset = dataset[vars]
     
     # select time range   
-    if t0 != None and t1 != None:     
-        dataset = dataset.sel(time = slice(t0,t1))
+    if t0 != None and t1 != None:    
+        dataset = dataset.sel(time = slice(min([t0,t1]), max([t0,t1])))
     
     # select depth (sea-level) 
     if 'depth' in dataset._dims.keys():
@@ -65,6 +65,7 @@ def _open_concatenate_datasets(fp=None, file=None, wind_bool = False, ecmwf = []
             logging.warning(f'Unknow file type {file}. Only .grib and .nc are currently supported.')
     else:
         logging.error(f'Given file {file} is not valid. provide a single file.')
+    print(wind_bool, ecmwf, wind, netcdf)
     return wind_bool, ecmwf, wind, netcdf 
 
 def _read_folder(path_to, wind_bool=False, start_t=None, end_t=None):
