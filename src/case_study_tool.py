@@ -115,7 +115,7 @@ def run_sim(model, configurations, start_position, start_t, num, rad,
     logging.info(f'Simulation duration {duration}')
     
     # as minimal as possible if simulation is short 
-    if duration < pd.Timedelta(seconds = time_step):
+    if abs(duration) < abs(pd.Timedelta(seconds = time_step)):
             time_step = 60
             
     if duration:  
