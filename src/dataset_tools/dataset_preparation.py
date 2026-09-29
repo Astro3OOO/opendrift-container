@@ -65,7 +65,6 @@ def _open_concatenate_datasets(fp=None, file=None, wind_bool = False, ecmwf = []
             logging.warning(f'Unknow file type {file}. Only .grib and .nc are currently supported.')
     else:
         logging.error(f'Given file {file} is not valid. provide a single file.')
-    print(wind_bool, ecmwf, wind, netcdf)
     return wind_bool, ecmwf, wind, netcdf 
 
 def _read_folder(path_to, wind_bool=False, start_t=None, end_t=None):
