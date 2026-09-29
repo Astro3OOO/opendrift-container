@@ -17,6 +17,7 @@ EXPORT_HANDLERS = {
     'Triangle':('src.post_processing.triangle', 'export_triangle'),
     'Levels':('src.post_processing.levels', 'export_levels'),
     'Mean':('src.post_processing.mean', 'export_mean_trajectory'),
+    'Animation':('src.post_processing.picture', 'export_traj_animation'),
 }
 
 # global var to store imported modules and do not reimport them

@@ -19,7 +19,7 @@ REQUIRED_KEYS = ['model','start_position', 'start_t', 'end_t']
 VOC = ["Copernicus", "ECMWF"]
 CHECK = True
 PROCESSINGS = ['POC', 'Triangle', 'Picture', 'ConvexHull', 'Polygons',
-               'RotRectangles', 'MinRectangles', 'Levels', 'Mean']
+               'RotRectangles', 'MinRectangles', 'Levels', 'Mean', 'Animation']
 
 # Help functions
 
